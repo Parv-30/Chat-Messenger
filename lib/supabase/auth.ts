@@ -31,13 +31,26 @@ export async function signup(
   return { userId: data.id }
 }
 
+// Fixed, non-secret verifier used only to burn one Argon2id computation on the
+// unknown-username path, so that response latency does not reveal whether an
+// account exists (timing side-channel / username-enumeration mitigation).
+// The salt/hash values are arbitrary — they are never checked against a real
+// password, only used to force the same cost parameters as a real check.
+const DUMMY_VERIFIER: VerifierRecord = {
+  hash: '0000000000000000000000000000000000000000000000000000000000000000',
+  salt: 'AAAAAAAAAAAAAAAAAAAAAA==',
+}
+
 export async function login(
   username: string,
   password: string,
   pairingSecretIfNeeded?: string
 ): Promise<LoginResult> {
   const { data: user } = await supabase.from('users').select('*').eq('username', username).maybeSingle()
-  if (!user) return { mode: 'invalid' }
+  if (!user) {
+    await checkVerifier(password, DUMMY_VERIFIER)
+    return { mode: 'invalid' }
+  }
 
   const decoyRecord: VerifierRecord = { hash: user.decoy_hash, salt: user.decoy_salt }
   const realRecord: VerifierRecord = { hash: user.real_hash, salt: user.real_salt }
