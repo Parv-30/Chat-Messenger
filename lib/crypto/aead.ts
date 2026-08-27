@@ -9,12 +9,12 @@ function fromBase64(b64: string): Uint8Array {
 
 export async function encryptBytes(key: CryptoKey, data: Uint8Array) {
   const nonce = crypto.getRandomValues(new Uint8Array(12))
-  const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, data)
+  const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: Uint8Array.from(nonce) }, key, Uint8Array.from(data))
   return { ciphertext: new Uint8Array(ctBuf), nonce }
 }
 
 export async function decryptBytes(key: CryptoKey, ciphertext: Uint8Array, nonce: Uint8Array): Promise<Uint8Array> {
-  const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ciphertext)
+  const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: Uint8Array.from(nonce) }, key, Uint8Array.from(ciphertext))
   return new Uint8Array(ptBuf)
 }
 

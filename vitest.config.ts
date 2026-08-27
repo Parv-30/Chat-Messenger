@@ -7,7 +7,4 @@ export default defineConfig({
       '@': path.resolve(__dirname, '.'),
     },
   },
-  test: {
-    setupFiles: ['./tests/setup/argon2-node-env.ts'],
-  },
 })
