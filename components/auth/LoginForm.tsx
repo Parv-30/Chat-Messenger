@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { login, signup } from '@/lib/supabase/auth'
 import { setSession } from '@/lib/session'
+import { seedDefaultNotes } from '@/lib/supabase/notes'
 
 export default function LoginForm({ onLoggedIn }: { onLoggedIn: (mode: 'decoy' | 'real', needsPairing: boolean) => void }) {
   const [username, setUsername] = useState('')
@@ -27,7 +28,8 @@ export default function LoginForm({ onLoggedIn }: { onLoggedIn: (mode: 'decoy' |
 
   async function handleSignup() {
     setError('')
-    await signup(username, decoyPw, realPw, pairingInput)
+    const { userId } = await signup(username, decoyPw, realPw, pairingInput)
+    await seedDefaultNotes(userId)
     setIsSignup(false)
   }
 
