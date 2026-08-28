@@ -47,3 +47,8 @@ supabase/.temp
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# editor/tooling config, internal planning docs
+.claude/
+docs/superpowers/
+.superpowers/
