@@ -2,8 +2,12 @@
 import { useEffect, useState } from 'react'
 import { fetchHistory, sendMessage, subscribeToMessages, type DecryptedMessage } from '@/lib/supabase/messages'
 import { addReaction, fetchReactions, subscribeToReactions, type DecryptedReaction } from '@/lib/supabase/reactions'
+import { startIdleTimer } from '@/lib/idleTimer'
 import MessageList from './MessageList'
 import MessageInput from './MessageInput'
+import DaysTogether from './DaysTogether'
+
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000
 
 function groupByMessageId(reactions: DecryptedReaction[]): Record<string, DecryptedReaction[]> {
   const grouped: Record<string, DecryptedReaction[]> = {}
@@ -14,9 +18,22 @@ function groupByMessageId(reactions: DecryptedReaction[]): Record<string, Decryp
   return grouped
 }
 
-export default function ChatShell({ roomKey, senderRef }: { roomKey: CryptoKey; senderRef: string }) {
+export default function ChatShell({
+  roomKey,
+  senderRef,
+  onIdleLock,
+}: {
+  roomKey: CryptoKey
+  senderRef: string
+  onIdleLock: () => void
+}) {
   const [messages, setMessages] = useState<DecryptedMessage[]>([])
   const [reactions, setReactions] = useState<DecryptedReaction[]>([])
+
+  useEffect(() => {
+    const stop = startIdleTimer(IDLE_TIMEOUT_MS, onIdleLock)
+    return stop
+  }, [onIdleLock])
 
   useEffect(() => {
     fetchHistory(roomKey).then(async loaded => {
@@ -44,19 +61,24 @@ export default function ChatShell({ roomKey, senderRef }: { roomKey: CryptoKey; 
   }
 
   return (
-    <div className="flex flex-col h-screen bg-zinc-900">
-      <header className="p-4 text-zinc-100 font-semibold border-b border-zinc-700">us 💜</header>
-      <MessageList
-        messages={messages}
-        ownSenderRef={senderRef}
-        roomKey={roomKey}
-        reactionsByMessageId={groupByMessageId(reactions)}
-        onReact={handleReact}
-      />
-      <MessageInput
-        roomKey={roomKey}
-        onSend={(text, mediaRef) => sendMessage(roomKey, senderRef, text, mediaRef)}
-      />
+    <div className="flex flex-col h-screen bg-starfield relative overflow-hidden">
+      <header className="relative z-10 flex flex-col p-4 text-zinc-100 font-semibold border-b border-white/10 bg-black/20 backdrop-blur-sm">
+        <span className="bg-gradient-to-r from-pink-400 to-purple-400 bg-clip-text text-transparent">us 💜</span>
+        <DaysTogether />
+      </header>
+      <div className="relative z-10 flex flex-1 flex-col min-h-0">
+        <MessageList
+          messages={messages}
+          ownSenderRef={senderRef}
+          roomKey={roomKey}
+          reactionsByMessageId={groupByMessageId(reactions)}
+          onReact={handleReact}
+        />
+        <MessageInput
+          roomKey={roomKey}
+          onSend={(text, mediaRef) => sendMessage(roomKey, senderRef, text, mediaRef)}
+        />
+      </div>
     </div>
   )
 }

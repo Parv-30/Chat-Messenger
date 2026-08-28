@@ -42,9 +42,10 @@ export default function Home() {
   if (!session || !session.roomKey) {
     return <ExpiredSession onBackToLogin={() => setView('login')} />
   }
+  const lockToDecoy = () => { wipeSession(); setView('decoy') }
   return (
-    <PanicKeyListener onPanic={() => { wipeSession(); setView('decoy') }}>
-      <ChatShell roomKey={session.roomKey} senderRef={session.userId} />
+    <PanicKeyListener onPanic={lockToDecoy}>
+      <ChatShell roomKey={session.roomKey} senderRef={session.userId} onIdleLock={lockToDecoy} />
     </PanicKeyListener>
   )
 }
