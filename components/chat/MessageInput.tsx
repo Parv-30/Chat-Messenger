@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import EmojiPicker from './EmojiPicker'
 import MediaUpload from './MediaUpload'
+import GifPicker from './GifPicker'
 import { uploadEncryptedMedia } from '@/lib/supabase/media'
 
 export default function MessageInput({
@@ -13,6 +14,7 @@ export default function MessageInput({
 }) {
   const [text, setText] = useState('')
   const [showPicker, setShowPicker] = useState(false)
+  const [showGifPicker, setShowGifPicker] = useState(false)
   const [mediaError, setMediaError] = useState<string | null>(null)
 
   function submit() {
@@ -32,6 +34,12 @@ export default function MessageInput({
     }
   }
 
+  async function handleGifSelected(blob: Blob) {
+    // Route through the exact same encrypted media pipeline as photos/videos —
+    // the GIF bytes are never stored as a plaintext external Giphy URL.
+    await handleMediaReady(blob, 'image/gif')
+  }
+
   return (
     <div className="relative flex flex-col border-t border-zinc-700">
       {mediaError && <p className="px-3 pt-2 text-sm text-red-400">{mediaError}</p>}
@@ -42,6 +50,12 @@ export default function MessageInput({
             onClose={() => setShowPicker(false)}
           />
         )}
+        {showGifPicker && (
+          <GifPicker
+            onSelect={handleGifSelected}
+            onClose={() => setShowGifPicker(false)}
+          />
+        )}
         <button
           type="button"
           onClick={() => setShowPicker(prev => !prev)}
@@ -49,6 +63,14 @@ export default function MessageInput({
           aria-label="Insert emoji"
         >
           🙂
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowGifPicker(prev => !prev)}
+          className="rounded-full bg-zinc-800 text-zinc-100 px-3 py-2"
+          aria-label="Search GIFs"
+        >
+          GIF
         </button>
         <MediaUpload onFileReady={handleMediaReady} />
         <input
