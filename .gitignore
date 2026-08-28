@@ -52,3 +52,5 @@ next-env.d.ts
 .claude/
 docs/superpowers/
 .superpowers/
+CLAUDE.md
+AGENTS.md
