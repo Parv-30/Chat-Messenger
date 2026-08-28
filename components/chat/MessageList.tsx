@@ -7,11 +7,13 @@ import MessageBubble from './MessageBubble'
 export default function MessageList({
   messages,
   ownSenderRef,
+  roomKey,
   reactionsByMessageId,
   onReact,
 }: {
   messages: DecryptedMessage[]
   ownSenderRef: string
+  roomKey: CryptoKey
   reactionsByMessageId?: Record<string, DecryptedReaction[]>
   onReact?: (messageId: string, emoji: string) => void
 }) {
@@ -25,6 +27,7 @@ export default function MessageList({
           key={m.id}
           message={m}
           isOwn={m.senderRef === ownSenderRef}
+          roomKey={roomKey}
           reactions={reactionsByMessageId?.[m.id] ?? []}
           onReact={onReact ? (emoji: string) => onReact(m.id, emoji) : undefined}
         />

@@ -49,10 +49,14 @@ export default function ChatShell({ roomKey, senderRef }: { roomKey: CryptoKey; 
       <MessageList
         messages={messages}
         ownSenderRef={senderRef}
+        roomKey={roomKey}
         reactionsByMessageId={groupByMessageId(reactions)}
         onReact={handleReact}
       />
-      <MessageInput onSend={text => sendMessage(roomKey, senderRef, text)} />
+      <MessageInput
+        roomKey={roomKey}
+        onSend={(text, mediaRef) => sendMessage(roomKey, senderRef, text, mediaRef)}
+      />
     </div>
   )
 }

@@ -12,11 +12,11 @@ interface MessageRow {
   created_at: string
 }
 
-export async function sendMessage(roomKey: CryptoKey, senderRef: string, text: string): Promise<void> {
+export async function sendMessage(roomKey: CryptoKey, senderRef: string, text: string, mediaRef?: string): Promise<void> {
   const payload = await encryptString(roomKey, text)
   const { error } = await supabase
     .from('messages')
-    .insert({ sender_ref: senderRef, ciphertext: payload.ciphertext, nonce: payload.nonce })
+    .insert({ sender_ref: senderRef, ciphertext: payload.ciphertext, nonce: payload.nonce, media_ref: mediaRef ?? null })
     .select()
     .single()
   if (error) throw error
