@@ -43,8 +43,12 @@ export function subscribeToMessages(roomKey: CryptoKey, onMessage: (m: Decrypted
     .channel('messages-realtime')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, async (payload: { new: MessageRow }) => {
       const row = payload.new
-      const text = await decryptString(roomKey, { ciphertext: row.ciphertext, nonce: row.nonce })
-      onMessage({ id: row.id, senderRef: row.sender_ref, text, createdAt: row.created_at, mediaRef: row.media_ref ?? undefined })
+      try {
+        const text = await decryptString(roomKey, { ciphertext: row.ciphertext, nonce: row.nonce })
+        onMessage({ id: row.id, senderRef: row.sender_ref, text, createdAt: row.created_at, mediaRef: row.media_ref ?? undefined })
+      } catch (err) {
+        console.warn(`Failed to decrypt realtime message row ${row.id}, skipping`, err)
+      }
     })
     .subscribe()
   return () => { supabase.removeChannel(channel) }

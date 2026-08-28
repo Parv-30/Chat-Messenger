@@ -15,7 +15,13 @@ export default function LoginForm({ onLoggedIn }: { onLoggedIn: (mode: 'decoy' |
 
   async function handleLogin() {
     setError('')
-    const result = await login(username, password, pairingInput || undefined)
+    let result
+    try {
+      result = await login(username, password, pairingInput || undefined)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed')
+      return
+    }
     if (result.mode === 'invalid') {
       setError('Incorrect username or password')
       return
@@ -51,7 +57,7 @@ export default function LoginForm({ onLoggedIn }: { onLoggedIn: (mode: 'decoy' |
     <div className="flex flex-col gap-3 max-w-sm mx-auto p-6">
       <input placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} className="border rounded p-2" />
       <input placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} className="border rounded p-2" />
-      <input placeholder="Pairing phrase (first real login only)" value={pairingInput} onChange={e => setPairingInput(e.target.value)} className="border rounded p-2" />
+      <input placeholder="Pairing phrase (required to unlock real chat)" value={pairingInput} onChange={e => setPairingInput(e.target.value)} className="border rounded p-2" />
       <button onClick={handleLogin} className="bg-black text-white rounded p-2">Log in</button>
       <button onClick={() => setIsSignup(true)} className="text-sm underline">Create account</button>
       {error && <p className="text-red-600 text-sm">{error}</p>}

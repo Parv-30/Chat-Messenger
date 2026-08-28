@@ -8,6 +8,18 @@ export interface LoginResult {
   roomKey?: CryptoKey
 }
 
+// The room key must be identical for both partners, derived from ONLY the
+// shared pairing secret. It must NOT depend on per-user inputs (individual
+// password, individual user.id) — those differ between the two accounts and
+// would otherwise produce two different keys from the same pairing phrase.
+// A fixed, non-secret salt is safe here because the pairing secret itself
+// supplies the entropy/uniqueness the KDF needs (standard pattern when a
+// high-entropy shared secret is already going in). The `password` argument
+// to deriveRoomKey is intentionally not used for the room key at all — we
+// pass a fixed placeholder so it becomes a no-op input.
+const ROOM_KEY_SALT = new Uint8Array(16) // all-zero, fixed, non-secret
+const ROOM_KEY_PASSWORD_PLACEHOLDER = ''
+
 export async function signup(
   username: string,
   decoyPassword: string,
@@ -56,10 +68,12 @@ export async function login(
   const realRecord: VerifierRecord = { hash: user.real_hash, salt: user.real_salt }
 
   if (await checkVerifier(password, realRecord)) {
-    const salt = new TextEncoder().encode(user.id).slice(0, 16)
-    const paddedSalt = new Uint8Array(16)
-    paddedSalt.set(salt)
-    const roomKey = await deriveRoomKey(password, pairingSecretIfNeeded ?? '', paddedSalt)
+    if (!pairingSecretIfNeeded) {
+      throw new Error(
+        'Pairing phrase is required to unlock the real chat. Enter the same pairing phrase you and your partner agreed on.'
+      )
+    }
+    const roomKey = await deriveRoomKey(ROOM_KEY_PASSWORD_PLACEHOLDER, pairingSecretIfNeeded, ROOM_KEY_SALT)
     return { mode: 'real', userId: user.id, roomKey }
   }
   if (await checkVerifier(password, decoyRecord)) {
