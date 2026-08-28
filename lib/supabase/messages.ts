@@ -27,8 +27,13 @@ export async function fetchHistory(roomKey: CryptoKey): Promise<DecryptedMessage
   if (error) throw error
   const results: DecryptedMessage[] = []
   for (const row of data ?? []) {
-    const text = await decryptString(roomKey, { ciphertext: row.ciphertext, nonce: row.nonce })
-    results.push({ id: row.id, senderRef: row.sender_ref, text, createdAt: row.created_at, mediaRef: row.media_ref ?? undefined })
+    try {
+      const text = await decryptString(roomKey, { ciphertext: row.ciphertext, nonce: row.nonce })
+      results.push({ id: row.id, senderRef: row.sender_ref, text, createdAt: row.created_at, mediaRef: row.media_ref ?? undefined })
+    } catch (err) {
+      console.warn(`Failed to decrypt message row ${row.id}, skipping`, err)
+      continue
+    }
   }
   return results
 }

@@ -8,7 +8,7 @@ export default function ChatShell({ roomKey, senderRef }: { roomKey: CryptoKey; 
   const [messages, setMessages] = useState<DecryptedMessage[]>([])
 
   useEffect(() => {
-    fetchHistory(roomKey).then(setMessages)
+    fetchHistory(roomKey).then(setMessages).catch(err => console.error('Failed to load message history', err))
     const unsubscribe = subscribeToMessages(roomKey, m => setMessages(prev => [...prev, m]))
     return unsubscribe
   }, [roomKey])
