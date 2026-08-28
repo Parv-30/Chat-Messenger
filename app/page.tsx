@@ -23,6 +23,11 @@ function ExpiredSession({ onBackToLogin }: { onBackToLogin: () => void }) {
 
 export default function Home() {
   const [view, setView] = useState<'login' | 'pairing' | 'decoy' | 'real'>('login')
+  // Captured just before a panic-key/idle-lock wipe, so the decoy view has
+  // an owner id to render NotesApp with even though the real session has
+  // already been wiped. Only used for the lock-triggered path — a normal
+  // decoy-password login still reads its (live, non-wiped) session directly.
+  const [lockedOwnerId, setLockedOwnerId] = useState<string | null>(null)
 
   if (view === 'login') {
     return <LoginForm onLoggedIn={(mode, needsPairing) => setView(needsPairing ? 'pairing' : mode)} />
@@ -32,17 +37,22 @@ export default function Home() {
   }
   if (view === 'decoy') {
     const session = getSession()
-    if (!session) {
+    const ownerId = session?.userId ?? lockedOwnerId
+    if (!ownerId) {
       return <ExpiredSession onBackToLogin={() => setView('login')} />
     }
-    return <NotesApp ownerId={session.userId} />
+    return <NotesApp ownerId={ownerId} />
   }
   // view === 'real'
   const session = getSession()
   if (!session || !session.roomKey) {
     return <ExpiredSession onBackToLogin={() => setView('login')} />
   }
-  const lockToDecoy = () => { wipeSession(); setView('decoy') }
+  const lockToDecoy = () => {
+    setLockedOwnerId(getSession()?.userId ?? null)
+    wipeSession()
+    setView('decoy')
+  }
   return (
     <PanicKeyListener onPanic={lockToDecoy}>
       <ChatShell roomKey={session.roomKey} senderRef={session.userId} onIdleLock={lockToDecoy} />
