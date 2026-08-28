@@ -1,0 +1,16 @@
+'use client'
+import { useEffect, useRef } from 'react'
+import type { DecryptedMessage } from '@/lib/supabase/messages'
+import MessageBubble from './MessageBubble'
+
+export default function MessageList({ messages, ownSenderRef }: { messages: DecryptedMessage[]; ownSenderRef: string }) {
+  const bottomRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages.length])
+
+  return (
+    <div className="flex-1 overflow-y-auto py-2">
+      {messages.map(m => <MessageBubble key={m.id} message={m} isOwn={m.senderRef === ownSenderRef} />)}
+      <div ref={bottomRef} />
+    </div>
+  )
+}
